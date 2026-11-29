@@ -40,7 +40,12 @@
 *   ✅ **TP 4:** Completado
 *   ✅ **TP 5:** Completado
 *   ✅ **TP 6:** Completado
+*   ✅ **TP 7:** Completado
+*   ✅ **TP 8:** Completado
+*   ✅ **TP 9:** Completado
+*   ✅ **TP 10:** Completado
+*   ✅ **TP 11:** Completado
 
-*   🚧 **TP 7:** Sin iniciar...
+*   🚧 **TP 12:** Sin iniciar...
 
 ---
