@@ -1,27 +1,21 @@
-# TP 11 - Reemplazo Completo de Reservas desde la Web
+# TP 12 - Cambio Parcial y Eliminación de Reservas
 
 **Autor:** Alejo Leonel Maidana
 
 ---
 
-## 1. Instalación y Variables (Sin Secretos)
+## 1. Preparación
 
-### Requisitos
-- Node.js v20 o superior.
-- MongoDB Atlas Free Tier (base `reservas_salas_u11`, colección `reservas`).
-
-### Variables de entorno (`.env.example`)
-Crear un archivo `.env` privado (excluido en `.gitignore`) basado en `.env.example`, sin publicar credenciales reales:
+- **Requisitos:** Node.js v20+ y MongoDB Atlas Free (base `reservas_salas_u12`, colección `reservas`).
+- **Variables de entorno:** crear un `.env` privado (excluido en `.gitignore`) a partir de `.env.example`, sin publicar secretos:
 
 ```env
 PORT=3000
 NODE_ENV=development
-MONGODB_URI=mongodb+srv://USUARIO:CLAVE@HOST/reservas_salas_u11?retryWrites=true&w=majority
+MONGODB_URI=mongodb+srv://USUARIO:CLAVE@HOST/reservas_salas_u12?retryWrites=true&w=majority
 ```
 
-*(En desarrollo local se puede ajustar `PORT`, por ejemplo `3005`, según la configuración de `.env`.)*
-
-### Comandos de instalación, verificación e inicio
+- **Instalación, verificación e inicio:**
 
 ```bash
 npm ci
@@ -32,77 +26,73 @@ node --env-file=.env src/index.js
 
 ---
 
-## 2. Campos Editables y Reglas de Validación
+## 2. Campos Admitidos
 
-Tanto la edición web (`POST /reservas/:id/editar`) como el reemplazo por API (`PUT /api/reservas/:id`) trabajan con los **7 campos editables** completos, reutilizando `servicio.reemplazar(id, reemplazo)` (`findOneAndReplace` con `runValidators: true` y `upsert: false`):
-
-| Campo | Tipo en modelo | Reglas de validación |
-| :--- | :--- | :--- |
-| `estudiante` | `String` | Obligatorio, texto no vacío (se aplica `trim()`). |
-| `email` | `String` | Obligatorio, texto no vacío que debe contener `@`. |
-| `sala` | `String` | Obligatorio, valor cerrado: `"Sala Norte"`, `"Sala Sur"` o `"Sala Multimedia"`. |
-| `fecha` | `String` | Obligatorio, texto no vacío (formato fecha `YYYY-MM-DD`). |
-| `turno` | `String` | Obligatorio, valor cerrado: `"Mañana"`, `"Tarde"` o `"Noche"`. |
-| `personas` | `Number` | Obligatorio, entero entre `1` y `6`. En el formulario web llega como texto: se verifica que no sea vacío antes de convertir con `Number` y validar finitud, integridad y rango. |
-| `estado` | `String` | Obligatorio, valor cerrado: `"pendiente"` o `"confirmada"`. |
-
-- **Rechazo de campos extra:** se rechaza cualquier campo fuera de los 7 permitidos (incluyendo `_id`, `id` u operadores de MongoDB).
-- **ID por ruta:** el identificador se toma únicamente de `req.params.id` y se conserva en el reemplazo.
+- **Cambio parcial web (`POST /reservas/:id/estado`):** únicamente `estado` con valor `"pendiente"` o `"confirmada"`. Se rechazan cuerpo vacío, valores inventados, campos extra y campos repetidos. Los otros 6 campos (`estudiante`, `email`, `sala`, `fecha`, `turno`, `personas`) y el `id` se conservan.
+- **Eliminación web (`POST /reservas/:id/eliminar`):** únicamente `confirmar` con valor `"si"`. Si falta, viene otro valor, se repite o llegan campos extra, se rechaza sin borrar.
+- **Cambio parcial API (`PATCH /api/reservas/:id`):** conserva los campos permitidos previos: `personas` (entero de `1` a `6`) y/o `estado` (`"pendiente"` o `"confirmada"`).
+- **Edición completa heredada (`POST /reservas/:id/editar` y `PUT /api/reservas/:id`):** los 7 campos (`estudiante`, `email` con `@`, `sala`, `fecha`, `turno`, `personas` de `1` a `6` y `estado`).
 
 ---
 
-## 3. Rutas de Edición Web y API
+## 3. Diferencia entre POST Web y PATCH/DELETE API
 
-### Edición Web (HTML)
-- **`GET /reservas/:id/editar`** (`mostrarEdicion`): busca la reserva por ID y precarga los 7 campos en `views/reservas/editar.ejs`.
-  - ID mal formado: **HTML `400`** (`SOLICITUD NO COMPLETADA`).
-  - ID válido ausente: **HTML `404`**.
-  - Enlace **Cancelar**: vuelve al detalle `/reservas/:id` sin enviar ni modificar datos.
-- **`POST /reservas/:id/editar`** (`guardarEdicion`): valida los 7 campos y reemplaza la reserva mediante `servicio.reemplazar`.
-  - Entrada inválida: **HTML `400`** renderizando nuevamente `views/reservas/editar.ejs` con mensaje de error, `id` y los textos ingresados conservados (sin redirigir ni enviar a `reservas/nueva`).
-  - Error de validación de Mongoose: guarda el contexto en `res.locals.formularioEdicion` antes de llamar al servicio para que `src/middleware/errores.js` vuelva a renderizar `reservas/editar` con `400` antes de la rama de creación.
-  - Guardado exitoso: responde con redirección **`303 See Other`** hacia **`/reservas/:id`**.
+Los formularios HTML nativos solo envían `GET` o `POST`; por eso las acciones web entran por `POST` (`/estado` y `/eliminar`) sin usar `method-override`, sin llamar por HTTP a la propia API y sin escribir operaciones de MongoDB en el controlador. Ambas entradas comparten los mismos servicios:
 
-### Destino de la redirección `303`
-- **Destino elegido:** **`/reservas/:id`** (vista de detalle de la reserva editada, `views/reservas/detalle.ejs`).
-- **Por qué se eligió ese destino:** el proyecto ya contaba con la vista de detalle del TP 10 (actualizada para mostrar también `estado` y el botón **Editar reserva**), por lo que redirigir al mismo ID permite verificar de inmediato los 7 campos guardados sin perder contexto.
-- **Por qué `303 See Other`:** fuerza al navegador a realizar un `GET /reservas/:id` después del `POST` (patrón Post/Redirect/Get), evitando que al recargar la página (F5) se vuelva a enviar el formulario de edición.
-
-### API JSON (conservada del TP 10)
-- **`PUT /api/reservas/:id`**: reemplazo completo JSON con los 7 campos (`200 OK` conservando el mismo `id`, `400` si falta algún campo o es inválido, `404` si no existe).
-- **`GET /api/reservas`** (filtro `sala`, `orden`, `pagina`, `limite`), **`GET /api/reservas/:id`**, **`POST /api/reservas`**, **`PATCH /api/reservas/:id`**, **`DELETE /api/reservas/:id`** y **`GET /estado`**.
-- **Vistas HTML conservadas:** `/`, `/reservas`, `/reservas/nueva` y `/reservas/:id` (actualizada para mostrar `estado` y el enlace **Editar reserva**).
-
-*(No se implementan PATCH ni DELETE desde HTML ni filtros/paginación en vistas, según el alcance del TP 11.)*
+| Operación | Entrada API | Entrada Web | Servicio compartido |
+| :--- | :--- | :--- | :--- |
+| Cambio parcial | `PATCH /api/reservas/:id` (JSON, `personas` y/o `estado`) | `POST /reservas/:id/estado` (form-urlencoded, solo `estado`) | `servicio.actualizar` |
+| Eliminación | `DELETE /api/reservas/:id` (directa, sin pantalla previa) | `POST /reservas/:id/eliminar` (tras pantalla `GET` de confirmación) | `servicio.eliminar` |
+| Reemplazo completo | `PUT /api/reservas/:id` (JSON, 7 campos) | `POST /reservas/:id/editar` (form-urlencoded, 7 campos) | `servicio.reemplazar` |
 
 ---
 
-## 4. Datos Iniciales y Pruebas Reproducibles
+## 4. Rutas
 
-### Datos base (creados desde `/reservas/nueva`)
+### Web (HTML)
+- `GET /reservas/:id/estado` — precarga el estado actual en `views/reservas/estado.ejs` (solo lectura).
+- `POST /reservas/:id/estado` — guarda solo `estado` mediante `servicio.actualizar`.
+- `GET /reservas/:id/eliminar` — muestra `estudiante`, `sala`, `fecha`, `turno` e `id` en `views/reservas/eliminar.ejs` advirtiendo que es permanente (solo lectura).
+- `POST /reservas/:id/eliminar` — valida `confirmar=si` y borra mediante `servicio.eliminar`.
+- Heredadas: `GET /`, `GET /reservas`, `GET /reservas/nueva`, `POST /reservas`, `GET /reservas/:id`, `GET /reservas/:id/editar`, `POST /reservas/:id/editar`.
 
-| Estudiante | Email | Sala | Fecha | Turno | Personas | Estado inicial |
-| :--- | :--- | :--- | :--- | :--- | :-: | :--- |
-| Ana Ejemplo | `ana@example.com` | Sala Norte | `2026-11-04` | Mañana | 2 | `pendiente` |
-| Bruno Ejemplo | `bruno@example.com` | Sala Sur | `2026-11-04` | Tarde | 3 | `pendiente` |
+### API (JSON)
+- `PATCH /api/reservas/:id` — actualización parcial (`personas` y/o `estado`).
+- `DELETE /api/reservas/:id` — eliminación física.
+- Heredadas: `GET /api/reservas`, `GET /api/reservas/:id`, `POST /api/reservas`, `PUT /api/reservas/:id`, `GET /estado`.
 
-### Colección de Postman
-Incluida en el repositorio: **`TP11 - Reservas.postman_collection.json`** (hereda las carpetas del TP 10 y agrega la carpeta **`Edicion web y reemplazo completo (TP11)`**). Configurar la variable de colección `id_real` con el ID de una reserva existente.
+---
 
-| # | Caso | Método y ruta | Estado esperado | Resultado verificado |
-| :-: | :--- | :--- | :-: | :--- |
-| 42 | Consultar estado actual | `GET /api/reservas/{{id_real}}` | `200` | Devuelve el JSON con el mismo `id` y los 7 campos actualizados. |
-| 43 | PUT completo (7 campos) | `PUT /api/reservas/{{id_real}}` | `200` | Actualiza a `personas: 3`, `estado: "pendiente"`, mismo `id`; reflejado al abrir la edición web. |
-| 44 | PUT incompleto (sin `estado`) | `PUT /api/reservas/{{id_real}}` | `400` | Rechaza el reemplazo parcial y deja el documento intacto en MongoDB. |
-| 45 | Formulario web inválido (`personas=0`) | `POST /reservas/{{id_real}}/editar` (`x-www-form-urlencoded`) | `400` | Devuelve HTML de `Editar reserva` conservando los valores escritos; la base queda intacta. |
-| 46 | Campo extra en formulario (`_id`) | `POST /reservas/{{id_real}}/editar` (`x-www-form-urlencoded`) | `400` | Rechaza campos fuera de los 7 permitidos sin modificar la base. |
-| 47 | Guardado web válido | `POST /reservas/{{id_real}}/editar` (`x-www-form-urlencoded`, sin seguir redirecciones) | `303` | Header `Location: /reservas/{{id_real}}`; visible luego por `GET /api/reservas/{{id_real}}`. |
-| 48 | Abrir edición (ID válido) | `GET /reservas/{{id_real}}/editar` | `200` | HTML del formulario con los 7 campos precargados. |
-| 49 | Abrir edición (ID inválido) | `GET /reservas/abc/editar` | `400` | HTML de error con rótulo `SOLICITUD NO COMPLETADA`. |
-| 50 | Abrir edición (ID válido ausente) | `GET /reservas/000000000000000000000000/editar` | `404` | HTML de error indicando que la reserva no existe. |
+## 5. Respuestas
 
-### Pruebas manuales en navegador y persistencia
-1. **Abrir edición y cancelar:** desde `/reservas/:id` pulsar **Editar reserva**, modificar campos y pulsar **Cancelar y volver al detalle** → el documento permanece intacto.
-2. **Editar desde la web:** cambiar `personas` a `4` y `estado` a `confirmada`, guardar → en DevTools > Network se observa `POST 303` seguido de `GET 200` al detalle del mismo ID; recargar con F5 no reenvía el POST.
-3. **Persistencia:** reiniciar el servidor (`Ctrl + C` y `node --env-file=.env src/index.js`) y consultar el mismo ID por web y por API → los cambios persisten sin duplicar altas.
-4. **Funcionalidades previas:** creación (`/reservas/nueva`), listado (`/reservas`), detalle (`/reservas/:id`) y consultas de la API continúan funcionando normalmente.
+| Operación / Escenario | Estado | Comportamiento |
+| :--- | :---: | :--- |
+| `GET /reservas/:id/estado` o `/eliminar` válido | `200` | Renderiza el formulario HTML sin modificar datos. |
+| `POST /reservas/:id/estado` válido | `303` | Redirige a **`/reservas/:id`** (detalle de la reserva) para aplicar Post/Redirect/Get. |
+| `POST /reservas/:id/eliminar` con `confirmar=si` | `303` | Redirige a **`/reservas`** (listado), porque el detalle dejó de existir. |
+| `PATCH /api/reservas/:id` válido | `200` | Devuelve el JSON actualizado conservando el mismo `id` y los campos omitidos. |
+| `DELETE /api/reservas/:id` válido | `204` | Eliminado sin cuerpo de respuesta. |
+| Entrada inválida o ID mal formado | `400` | HTML en la vista correspondiente (conservando `id`, valores y contexto `res.locals.formularioParcial`) o JSON en `/api`. Documento intacto. |
+| ID válido ausente (o borrado repetido) | `404` | HTML `no-encontrado` en web o JSON en `/api` sin recrear registros. |
+
+---
+
+## 6. Cómo Repetir las Pruebas
+
+### Datos iniciales
+Con la base `reservas_salas_u12` vacía, crear desde `/reservas/nueva`:
+1. **Ana Ejemplo** (`ana@example.com`, `Sala Norte`, `2026-11-11`, `Mañana`, `2`).
+2. **Bruno Ejemplo** (`bruno@example.com`, `Sala Sur`, `2026-11-11`, `Tarde`, `3`) — para eliminación web.
+3. Un tercer registro descartable (ej. `Registro Descartable`) — para `DELETE` API.
+
+### En Postman (`TP12 - Reservas.postman_collection.json`, carpeta `Cambio parcial y eliminacion (TP12)`)
+Desactivar *Automatically follow redirects* en los `POST` web para observar `303` y el header `Location` (ya configurado en la colección):
+1. **Cambio parcial API:** `GET /api/reservas/ID_ANA` (`200`) → `PATCH` con `{"estado":"confirmada"}` (`200`, 6 campos intactos) → `PATCH` con `{}` y `{"estado":"inventado"}` (`400`, sin cambios).
+2. **Cambio parcial web:** `POST /reservas/ID_ANA/estado` (`x-www-form-urlencoded`) con `estado=pendiente` (`303` → `/reservas/ID_ANA`, confirmado por `GET` API) → probar `estado=inventado`, cuerpo vacío, `estado` + `personas=5` y `estado` duplicado (`400` HTML, documento intacto).
+3. **Eliminación web:** `GET /reservas/ID_BRUNO/eliminar` (`200`, sin borrar) → `POST` sin filas, `confirmar=no` y `confirmar=si` + campo extra (`400`, Bruno intacto) → `POST` con `confirmar=si` (`303` → `/reservas`) → `GET` API y repetir `POST` (`404`).
+4. **Eliminación API:** `DELETE /api/reservas/ID_DESCARTABLE` (`204` sin cuerpo) → repetir `DELETE` (`404`).
+5. **IDs:** `GET /reservas/abc/estado` (`400`), `GET /reservas/000000000000000000000000/estado` (`404`).
+
+### En navegador y persistencia
+1. Abrir `/reservas/:id/estado` y `/reservas/:id/eliminar`, cancelar/recargar y comprobar que no se guarda ni elimina nada.
+2. Reiniciar el servidor (`Ctrl + C` y `node --env-file=.env src/index.js`) y verificar que el cambio en Ana persiste, los registros borrados siguen ausentes y que alta, listado, edición completa de 7 campos y consultas API siguen funcionando.

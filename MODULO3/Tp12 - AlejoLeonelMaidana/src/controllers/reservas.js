@@ -193,6 +193,116 @@ function crearControladorReservas(servicio) {
     return res.redirect(303, `/reservas/${actualizada.id}`);
   }
 
+  /* Muestra el formulario parcial para cambiar únicamente el estado de la reserva (GET). */
+  async function mostrarCambioParcial(req, res) {
+    const reserva = await servicio.obtenerPorId(req.params.id);
+
+    if (!reserva) {
+      return res.status(404).render("no-encontrado", {
+        titulo: "Reserva no encontrada",
+        mensaje: "No existe la reserva solicitada. No se guardaron cambios.",
+      });
+    }
+
+    return res.render("reservas/estado", {
+      titulo: "Cambiar estado",
+      error: null,
+      id: reserva.id,
+      valores: { estado: reserva.estado },
+    });
+  }
+
+  /* Procesa el POST parcial aceptando únicamente el campo estado y reutilizando servicio.actualizar. */
+  async function guardarCambioParcial(req, res) {
+    const reserva = await servicio.obtenerPorId(req.params.id);
+
+    if (!reserva) {
+      return res.status(404).render("no-encontrado", {
+        titulo: "Reserva no encontrada",
+        mensaje: "No existe la reserva solicitada. No se guardaron cambios.",
+      });
+    }
+
+    const datos = req.body ?? {};
+    const valores = {
+      estado: typeof datos.estado === "string" ? datos.estado : "",
+    };
+    const campoValido =
+      valores.estado === "pendiente" || valores.estado === "confirmada";
+
+    if (Object.keys(datos).length !== 1 || !campoValido) {
+      return res.status(400).render("reservas/estado", {
+        titulo: "Cambiar estado",
+        error:
+          "Enviá únicamente el campo estado con una opción válida (pendiente o confirmada).",
+        id: reserva.id,
+        valores,
+      });
+    }
+
+    res.locals.formularioParcial = { id: reserva.id, valores };
+    const cambios = { estado: valores.estado };
+    const actualizada = await servicio.actualizar(reserva.id, cambios);
+
+    if (!actualizada) {
+      return res.status(404).render("no-encontrado", {
+        titulo: "Reserva no encontrada",
+        mensaje: "No existe la reserva solicitada. No se guardaron cambios.",
+      });
+    }
+
+    return res.redirect(303, `/reservas/${actualizada.id}`);
+  }
+
+  /* Muestra la pantalla de confirmación de eliminación (GET de solo lectura). */
+  async function mostrarEliminacion(req, res) {
+    const reserva = await servicio.obtenerPorId(req.params.id);
+
+    if (!reserva) {
+      return res.status(404).render("no-encontrado", {
+        titulo: "Reserva no encontrada",
+        mensaje: "No existe la reserva solicitada. No se realizaron cambios.",
+      });
+    }
+
+    return res.render("reservas/eliminar", {
+      titulo: "Confirmar eliminación",
+      error: null,
+      reserva,
+    });
+  }
+
+  /* Procesa el POST de eliminación exigiendo únicamente confirmar=si y reutilizando servicio.eliminar. */
+  async function eliminarWeb(req, res) {
+    const reserva = await servicio.obtenerPorId(req.params.id);
+
+    if (!reserva) {
+      return res.status(404).render("no-encontrado", {
+        titulo: "Reserva no encontrada",
+        mensaje: "No existe la reserva solicitada. No se realizaron cambios.",
+      });
+    }
+
+    const datos = req.body ?? {};
+    if (Object.keys(datos).length !== 1 || datos.confirmar !== "si") {
+      return res.status(400).render("reservas/eliminar", {
+        titulo: "Confirmar eliminación",
+        error: "La eliminación requiere confirmar desde este formulario.",
+        reserva,
+      });
+    }
+
+    const eliminado = await servicio.eliminar(reserva.id);
+    if (!eliminado) {
+      return res.status(404).render("no-encontrado", {
+        titulo: "Reserva no encontrada",
+        mensaje: "No existe la reserva solicitada. No se realizaron cambios.",
+      });
+    }
+
+    return res.redirect(303, "/reservas");
+  }
+
   //funciones de api
 
   /* esta funcion maneja el GET /api/reservas y antes de ir a consultar en MongoDb valida los
@@ -329,6 +439,10 @@ function crearControladorReservas(servicio) {
     crear,
     mostrarEdicion,
     guardarEdicion,
+    mostrarCambioParcial,
+    guardarCambioParcial,
+    mostrarEliminacion,
+    eliminarWeb,
     listarApi,
     obtenerApi,
     crearApi,

@@ -1,7 +1,7 @@
 {
-  "name": "tp-11-salas-consultas-mongodb",
+  "name": "tp-12-salas-crud-web-mongodb",
   "version": "1.0.0",
-  "description": "TP 11 - Consultas de reservas con filtro, orden, paginación y proyección en MongoDB y Mongoose",
+  "description": "TP 12 - Cambio parcial y eliminación de reservas desde la web",
   "main": "src/index.js",
   "scripts": {
     "start": "node --env-file=.env --watch src/index.js",

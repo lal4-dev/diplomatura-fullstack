@@ -1,0 +1,47 @@
+<div class="cabecera-area">
+    <div class="titulo-grupo">
+        <span class="insignia-seccion">
+            <%= seccion %>
+        </span>
+        <h1 class="titulo-pagina">
+            <%= titulo %> #<%= id %>
+        </h1>
+        <p class="subtitulo-pagina">Se modifica únicamente el estado de la reserva. Los otros seis campos y el ID se
+            conservan intactos.</p>
+    </div>
+</div>
+
+<div class="panel-formulario">
+    <% if (error) { %>
+        <div class="mensaje-error" role="alert">
+            <span class="icono-alerta">⚠️</span>
+            <div class="contenido-alerta">
+                <strong>Error en la solicitud:</strong>
+                <p>
+                    <%= error %>
+                </p>
+            </div>
+        </div>
+        <% } %>
+
+            <form action="/reservas/<%= id %>/estado" method="POST" class="formulario-reserva">
+                <div class="campo-grupo">
+                    <label for="estado" class="etiqueta-campo">
+                        Estado de la Reserva <span class="campo-requerido">*</span>
+                    </label>
+                    <select id="estado" name="estado" class="control-formulario" required>
+                        <option value="" <%=!['pendiente', 'confirmada' ].includes(valores.estado) ? 'selected' : '' %>
+                            >-- Elegí una opción --</option>
+                        <option value="pendiente" <%=valores.estado==='pendiente' ? 'selected' : '' %>>Pendiente
+                        </option>
+                        <option value="confirmada" <%=valores.estado==='confirmada' ? 'selected' : '' %>>Confirmada
+                        </option>
+                    </select>
+                </div>
+
+                <div class="formulario-acciones">
+                    <button type="submit" class="boton boton-primario">Guardar estado</button>
+                    <a href="/reservas/<%= id %>" class="boton boton-cancelar">Cancelar y volver al detalle</a>
+                </div>
+            </form>
+</div>

@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "b18529a9-cc7c-4d3b-89a7-48cb29b45d1d",
-    "name": "TP 11 - Reservas",
-    "description": "Colección completa de pruebas para TP 11 (heredada de TP 10 + carpeta de edición web y reemplazo completo).",
+    "name": "TP 12 - Reservas",
+    "description": "Colección completa de pruebas para TP 12 (heredada de TP 11 + carpeta de cambio parcial de estado y eliminación con confirmación).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "58040339",
     "_collection_link": "https://go.postman.co/collection/58040339-b18529a9-cc7c-4d3b-89a7-48cb29b45d1d?source=collection_link"
@@ -1555,6 +1555,526 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Cambio parcial y eliminacion (TP12)",
+      "item": [
+        {
+          "name": "51. GET API Ana (evidencia anterior al cambio)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3005/api/reservas/{{id_ana}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3005",
+              "path": [
+                "api",
+                "reservas",
+                "{{id_ana}}"
+              ]
+            },
+            "description": "**Resultado esperado**:\n\n- Estado: **`200 OK`**\n\n- Guardar el JSON anterior de Ana Ejemplo para comparar después del PATCH / POST parcial."
+          },
+          "response": []
+        },
+        {
+          "name": "52. PATCH API cambiar solo estado a confirmada",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"estado\": \"confirmada\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3005/api/reservas/{{id_ana}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3005",
+              "path": [
+                "api",
+                "reservas",
+                "{{id_ana}}"
+              ]
+            },
+            "description": "**Resultado esperado**:\n\n- Estado: **`200 OK`** y mismo `id`.\n\n- `estado` cambia a `\"confirmada\"` y los otros 6 campos (`estudiante`, `email`, `sala`, `fecha`, `turno`, `personas`) permanecen intactos."
+          },
+          "response": []
+        },
+        {
+          "name": "53. PATCH API cuerpo vacio {}",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3005/api/reservas/{{id_ana}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3005",
+              "path": [
+                "api",
+                "reservas",
+                "{{id_ana}}"
+              ]
+            },
+            "description": "**Resultado esperado**:\n\n- Estado: **`400 Bad Request`** y documento intacto."
+          },
+          "response": []
+        },
+        {
+          "name": "54. PATCH API estado inventado",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"estado\": \"inventado\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:3005/api/reservas/{{id_ana}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3005",
+              "path": [
+                "api",
+                "reservas",
+                "{{id_ana}}"
+              ]
+            },
+            "description": "**Resultado esperado**:\n\n- Estado: **`400 Bad Request`** y documento intacto."
+          },
+          "response": []
+        },
+        {
+          "name": "55. POST web estado valido (pendiente) - observar 303",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "estado",
+                  "value": "pendiente",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:3005/reservas/{{id_ana}}/estado",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3005",
+              "path": [
+                "reservas",
+                "{{id_ana}}",
+                "estado"
+              ]
+            },
+            "description": "**Resultado esperado**:\n\n- Estado: **`303 See Other`** con header `Location: /reservas/{{id_ana}}`.\n\n- Comprobar con la solicitud 51 que `estado` volvió a `\"pendiente\"` y los otros 6 campos siguen intactos."
+          },
+          "response": []
+        },
+        {
+          "name": "56. POST web estado inventado (400 HTML)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "estado",
+                  "value": "inventado",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:3005/reservas/{{id_ana}}/estado",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3005",
+              "path": [
+                "reservas",
+                "{{id_ana}}",
+                "estado"
+              ]
+            },
+            "description": "**Resultado esperado**:\n\n- Estado: **`400 Bad Request`**\n\n- HTML de la pantalla parcial (`Cambiar estado`) con el mismo ID y mensaje de error. Documento intacto."
+          },
+          "response": []
+        },
+        {
+          "name": "57. POST web estado cuerpo vacio (400 HTML)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": []
+            },
+            "url": {
+              "raw": "http://localhost:3005/reservas/{{id_ana}}/estado",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3005",
+              "path": [
+                "reservas",
+                "{{id_ana}}",
+                "estado"
+              ]
+            },
+            "description": "**Resultado esperado**:\n\n- Estado: **`400 Bad Request`** HTML y documento intacto."
+          },
+          "response": []
+        },
+        {
+          "name": "58. POST web estado + campo extra personas=5 (400 HTML)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "estado",
+                  "value": "confirmada",
+                  "type": "text"
+                },
+                {
+                  "key": "personas",
+                  "value": "5",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:3005/reservas/{{id_ana}}/estado",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3005",
+              "path": [
+                "reservas",
+                "{{id_ana}}",
+                "estado"
+              ]
+            },
+            "description": "**Resultado esperado**:\n\n- Estado: **`400 Bad Request`** HTML por campo extra. Documento intacto."
+          },
+          "response": []
+        },
+        {
+          "name": "59. POST web estado duplicado (400 HTML)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "estado",
+                  "value": "pendiente",
+                  "type": "text"
+                },
+                {
+                  "key": "estado",
+                  "value": "confirmada",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:3005/reservas/{{id_ana}}/estado",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3005",
+              "path": [
+                "reservas",
+                "{{id_ana}}",
+                "estado"
+              ]
+            },
+            "description": "**Resultado esperado**:\n\n- Estado: **`400 Bad Request`** HTML (al duplicar `estado`, Express recibe un array y no un string). Documento intacto."
+          },
+          "response": []
+        },
+        {
+          "name": "60. GET web confirmacion de eliminacion Bruno (sin borrar)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3005/reservas/{{id_bruno}}/eliminar",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3005",
+              "path": [
+                "reservas",
+                "{{id_bruno}}",
+                "eliminar"
+              ]
+            },
+            "description": "**Resultado esperado**:\n\n- Estado: **`200 OK`** mostrando estudiante, sala, fecha, turno e ID de Bruno.\n\n- `GET /api/reservas/{{id_bruno}}` sigue devolviendo `200 OK`."
+          },
+          "response": []
+        },
+        {
+          "name": "61. POST web eliminar Bruno sin filas (400 HTML)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": []
+            },
+            "url": {
+              "raw": "http://localhost:3005/reservas/{{id_bruno}}/eliminar",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3005",
+              "path": [
+                "reservas",
+                "{{id_bruno}}",
+                "eliminar"
+              ]
+            },
+            "description": "**Resultado esperado**:\n\n- Estado: **`400 Bad Request`** HTML y Bruno sigue existiendo."
+          },
+          "response": []
+        },
+        {
+          "name": "62. POST web eliminar Bruno confirmar=no (400 HTML)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "confirmar",
+                  "value": "no",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:3005/reservas/{{id_bruno}}/eliminar",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3005",
+              "path": [
+                "reservas",
+                "{{id_bruno}}",
+                "eliminar"
+              ]
+            },
+            "description": "**Resultado esperado**:\n\n- Estado: **`400 Bad Request`** HTML y Bruno sigue existiendo."
+          },
+          "response": []
+        },
+        {
+          "name": "63. POST web eliminar Bruno confirmar=si + campo extra (400 HTML)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "confirmar",
+                  "value": "si",
+                  "type": "text"
+                },
+                {
+                  "key": "extra",
+                  "value": "1",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:3005/reservas/{{id_bruno}}/eliminar",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3005",
+              "path": [
+                "reservas",
+                "{{id_bruno}}",
+                "eliminar"
+              ]
+            },
+            "description": "**Resultado esperado**:\n\n- Estado: **`400 Bad Request`** HTML y Bruno sigue existiendo."
+          },
+          "response": []
+        },
+        {
+          "name": "64. POST web eliminar Bruno confirmar=si (303 -> /reservas)",
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          },
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "confirmar",
+                  "value": "si",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:3005/reservas/{{id_bruno}}/eliminar",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3005",
+              "path": [
+                "reservas",
+                "{{id_bruno}}",
+                "eliminar"
+              ]
+            },
+            "description": "**Resultado esperado**:\n\n- Primer envío: **`303 See Other`** con `Location: /reservas`.\n\n- Luego `GET /api/reservas/{{id_bruno}}` devuelve **`404`**.\n\n- Repetir este mismo POST devuelve **`404`** (no recrea el documento). Ana sigue existiendo."
+          },
+          "response": []
+        },
+        {
+          "name": "65. DELETE API registro descartable (204 sin cuerpo)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3005/api/reservas/{{id_descartable}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3005",
+              "path": [
+                "api",
+                "reservas",
+                "{{id_descartable}}"
+              ]
+            },
+            "description": "**Resultado esperado**:\n\n- Primer envío: **`204 No Content`** sin cuerpo.\n\n- Repetir el mismo DELETE: **`404 Not Found`**."
+          },
+          "response": []
+        },
+        {
+          "name": "66. GET web estado - ID invalido (400 HTML)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3005/reservas/abc/estado",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3005",
+              "path": [
+                "reservas",
+                "abc",
+                "estado"
+              ]
+            },
+            "description": "**Resultado esperado**:\n\n- Estado: **`400 Bad Request`** HTML (`SOLICITUD NO COMPLETADA`)."
+          },
+          "response": []
+        },
+        {
+          "name": "67. GET web estado - ID valido ausente (404 HTML)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:3005/reservas/000000000000000000000000/estado",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "3005",
+              "path": [
+                "reservas",
+                "000000000000000000000000",
+                "estado"
+              ]
+            },
+            "description": "**Resultado esperado**:\n\n- Estado: **`404 Not Found`** HTML."
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "variable": [
@@ -1568,7 +2088,19 @@
     },
     {
       "key": "id_real",
-      "value": "6b1830417600b10fc08fc1ce"
+      "value": "6b1890c6aeffd773e9490d43"
+    },
+    {
+      "key": "id_ana",
+      "value": "6b1890c6aeffd773e9490d43"
+    },
+    {
+      "key": "id_bruno",
+      "value": "6b1890c6aeffd773e9490d44"
+    },
+    {
+      "key": "id_descartable",
+      "value": "6b1890c6aeffd773e9490d45"
     }
   ]
 }

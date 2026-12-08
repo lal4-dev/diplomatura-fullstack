@@ -18,6 +18,10 @@ function crearRouterReservas(controlador) {
   router.post("/:id/editar", controlador.guardarEdicion);
   router.get("/:id", controlador.mostrarDetalle);
   router.post("/", validarReserva, controlador.crear);
+  router.get("/:id/estado", controlador.mostrarCambioParcial);
+  router.post("/:id/estado", controlador.guardarCambioParcial);
+  router.get("/:id/eliminar", controlador.mostrarEliminacion);
+  router.post("/:id/eliminar", controlador.eliminarWeb);
 
   return router;
 }

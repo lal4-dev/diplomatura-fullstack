@@ -1,0 +1,63 @@
+<div class="cabecera-area">
+    <div class="titulo-grupo">
+        <span class="insignia-seccion">
+            <%= seccion %>
+        </span>
+        <h1 class="titulo-pagina">
+            <%= titulo %>
+        </h1>
+        <p class="subtitulo-pagina">Vas a eliminar esta reserva de forma permanente. Esta acción no se puede deshacer
+            desde la aplicación.</p>
+    </div>
+</div>
+
+<article class="panel-detalle">
+    <% if (error) { %>
+        <div class="mensaje-error" role="alert">
+            <span class="icono-alerta">⚠️</span>
+            <div class="contenido-alerta">
+                <strong>Error en la solicitud:</strong>
+                <p>
+                    <%= error %>
+                </p>
+            </div>
+        </div>
+        <% } %>
+
+            <div class="detalle-grid">
+                <div class="detalle-dato">
+                    <span class="etiqueta-dato">Identificador (ID)</span>
+                    <span class="valor-dato"><strong>
+                            <%= reserva.id %>
+                        </strong></span>
+                </div>
+
+                <div class="detalle-dato">
+                    <span class="etiqueta-dato">Estudiante solicitante</span>
+                    <span class="valor-dato valor-destacado">
+                        <%= reserva.estudiante %>
+                    </span>
+                </div>
+
+                <div class="detalle-dato">
+                    <span class="etiqueta-dato">Sala asignada</span>
+                    <span class="valor-dato">🏛️ <%= reserva.sala %></span>
+                </div>
+
+                <div class="detalle-dato">
+                    <span class="etiqueta-dato">Fecha programada</span>
+                    <span class="valor-dato">📅 <%= reserva.fecha %></span>
+                </div>
+
+                <div class="detalle-dato">
+                    <span class="etiqueta-dato">Turno</span>
+                    <span class="valor-dato">⏰ <%= reserva.turno %></span>
+                </div>
+            </div>
+
+            <form action="/reservas/<%= reserva.id %>/eliminar" method="POST" class="panel-detalle-pie">
+                <input type="hidden" name="confirmar" value="si">
+                <button type="submit" class="boton boton-primario">Confirmar eliminación</button>
+                <a href="/reservas/<%= reserva.id %>" class="boton boton-cancelar">Cancelar y conservar</a>
+            </form>
+</article>

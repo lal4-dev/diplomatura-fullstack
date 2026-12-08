@@ -53,6 +53,16 @@ function crearManejadorErrores({
       });
     }
 
+    // Si Mongoose rechaza un cambio parcial web (POST), volvemos a la vista de estado con 400.
+    if (esValidacion && req.method === "POST" && res.locals.formularioParcial) {
+      return res.status(400).render("reservas/estado", {
+        titulo: "Cambiar estado",
+        error: mensaje,
+        id: res.locals.formularioParcial.id,
+        valores: res.locals.formularioParcial.valores,
+      });
+    }
+
     // Si Mongoose rechaza un guardado durante una edición web (POST), volvemos a la vista de edición con 400 conservando id, valores ingresados y listas de opciones.
     if (esValidacion && req.method === "POST" && res.locals.formularioEdicion) {
       return res.status(400).render("reservas/editar", {
