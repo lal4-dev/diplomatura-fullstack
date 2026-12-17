@@ -1,0 +1,114 @@
+<div class="cabecera-area">
+    <div class="titulo-grupo">
+        <span class="insignia-seccion">
+            <%= seccion %>
+        </span>
+        <h1 class="titulo-pagina">
+            <%= titulo %> #<%= id %>
+        </h1>
+        <p class="subtitulo-pagina">Modificá los datos de la reserva. Se guardará el reemplazo completo del registro.
+        </p>
+    </div>
+</div>
+
+<div class="panel-formulario">
+    <% if (error) { %>
+        <div class="mensaje-error" role="alert">
+            <span class="icono-alerta">⚠️</span>
+            <div class="contenido-alerta">
+                <strong>Error en la solicitud:</strong>
+                <p>
+                    <%= error %>
+                </p>
+            </div>
+        </div>
+        <% } %>
+
+            <form action="/reservas/<%= id %>/editar" method="POST" class="formulario-reserva">
+                <div class="campo-grupo">
+                    <label for="estudiante" class="etiqueta-campo">
+                        Estudiante / Solicitante <span class="campo-requerido">*</span>
+                    </label>
+                    <input type="text" id="estudiante" name="estudiante" class="control-formulario"
+                        value="<%= valores.estudiante ?? '' %>" required>
+                </div>
+
+                <div class="campo-grupo">
+                    <label for="email" class="etiqueta-campo">
+                        Correo Institucional <span class="campo-requerido">*</span>
+                    </label>
+                    <input type="email" id="email" name="email" class="control-formulario"
+                        value="<%= valores.email ?? '' %>" required>
+                </div>
+
+                <div class="campo-fila">
+                    <div class="campo-grupo">
+                        <label for="sala" class="etiqueta-campo">
+                            Sala de Estudio <span class="campo-requerido">*</span>
+                        </label>
+                        <select id="sala" name="sala" class="control-formulario" required>
+                            <option value="" <%=!salasPermitidas.includes(valores.sala) ? 'selected' : '' %>>--
+                                Seleccioná una sala --</option>
+                            <% salasPermitidas.forEach((salaOpt)=> { %>
+                                <option value="<%= salaOpt %>" <%=valores.sala===salaOpt ? 'selected' : '' %>>
+                                    <%= salaOpt %>
+                                </option>
+                                <% }); %>
+                        </select>
+                    </div>
+
+                    <div class="campo-grupo">
+                        <label for="turno" class="etiqueta-campo">
+                            Turno Horario <span class="campo-requerido">*</span>
+                        </label>
+                        <select id="turno" name="turno" class="control-formulario" required>
+                            <option value="" <%=!turnosPermitidos.includes(valores.turno) ? 'selected' : '' %>>--
+                                Seleccioná un turno --</option>
+                            <% turnosPermitidos.forEach((turnoOpt)=> { %>
+                                <option value="<%= turnoOpt %>" <%=valores.turno===turnoOpt ? 'selected' : '' %>>
+                                    <%= turnoOpt %>
+                                </option>
+                                <% }); %>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="campo-fila">
+                    <div class="campo-grupo">
+                        <label for="fecha" class="etiqueta-campo">
+                            Fecha de la Reserva <span class="campo-requerido">*</span>
+                        </label>
+                        <input type="date" id="fecha" name="fecha" class="control-formulario"
+                            value="<%= valores.fecha ?? '' %>" required>
+                    </div>
+
+                    <div class="campo-grupo">
+                        <label for="personas" class="etiqueta-campo">
+                            Cantidad de Personas <span class="campo-requerido">*</span>
+                        </label>
+                        <input type="number" id="personas" name="personas" class="control-formulario" min="1" max="6"
+                            step="1" value="<%= valores.personas ?? '' %>" required>
+                        <small class="ayuda-campo">Capacidad permitida: entre 1 y 6 personas.</small>
+                    </div>
+                </div>
+
+                <div class="campo-grupo">
+                    <label for="estado" class="etiqueta-campo">
+                        Estado de la Reserva <span class="campo-requerido">*</span>
+                    </label>
+                    <select id="estado" name="estado" class="control-formulario" required>
+                        <option value="" <%=!['pendiente', 'confirmada' ].includes(valores.estado) ? 'selected' : '' %>
+                            >-- Seleccioná un estado --</option>
+                        <option value="pendiente" <%=valores.estado==='pendiente' ? 'selected' : '' %>>Pendiente
+                        </option>
+                        <option value="confirmada" <%=valores.estado==='confirmada' ? 'selected' : '' %>>Confirmada
+                        </option>
+                    </select>
+                </div>
+
+                <div class="formulario-acciones">
+                    <button type="submit" class="boton boton-primario">Guardar cambios</button>
+                    <a href="/reservas/<%= id %>" class="boton boton-cancelar">Cancelar y volver al detalle</a>
+                </div>
+            </form>
+</div>
